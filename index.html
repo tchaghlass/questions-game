@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Between Us</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg-1: #1a0a1e;
+  --bg-2: #2d1233;
+  --bg-3: #3a1028;
+  --gold: #d4a853;
+  --gold-dim: #b8923f;
+  --rose-gold: #c78b6e;
+  --level-1: #e8a0b4;
+  --level-2: #d4a853;
+  --level-3: #c74b6f;
+  --level-bonus: #f0c75e;
+  --glass-bg: rgba(255, 255, 255, 0.06);
+  --glass-border: rgba(212, 168, 83, 0.25);
+  --text: #f0e6e8;
+  --text-dim: rgba(240, 230, 232, 0.55);
+}
+
+html { font-size: 16px; }
+
+body {
+  font-family: 'Inter', sans-serif;
+  background: linear-gradient(135deg, var(--bg-1) 0%, var(--bg-2) 50%, var(--bg-3) 100%);
+  color: var(--text);
+  height: 100dvh;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Particles ── */
+#particles-container {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.particle {
+  position: absolute;
+  bottom: -30px;
+  opacity: 0;
+  animation: floatUp linear infinite;
+  pointer-events: none;
+  user-select: none;
+}
+
+@keyframes floatUp {
+  0%   { transform: translateY(0) rotate(0deg) scale(0.6); opacity: 0; }
+  10%  { opacity: 0.7; }
+  90%  { opacity: 0.4; }
+  100% { transform: translateY(-110vh) rotate(45deg) scale(1); opacity: 0; }
+}
+
+/* ── Burst particles ── */
+.burst {
+  position: fixed;
+  pointer-events: none;
+  font-size: 1rem;
+  z-index: 50;
+  animation: burstOut 1.2s ease-out forwards;
+}
+
+@keyframes burstOut {
+  0%   { transform: translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--bx), var(--by)) scale(0.3); opacity: 0; }
+}
+
+/* ── Layout shell ── */
+#layout {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+/* ── Header ── */
+header {
+  text-align: center;
+  padding: 1rem 1rem 0.75rem;
+  flex-shrink: 0;
+}
+
+header h1 {
+  font-family: 'Playfair Display', serif;
+  font-weight: 700;
+  font-size: clamp(1.4rem, 4vw, 2rem);
+  background: linear-gradient(135deg, var(--gold), var(--rose-gold));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: 0.02em;
+  margin-bottom: 0.4rem;
+}
+
+#progress-text {
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  margin-bottom: 0.35rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+}
+
+#progress-bar {
+  width: 60%;
+  max-width: 240px;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 2px;
+  margin: 0 auto;
+  overflow: hidden;
+}
+
+#progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--gold), var(--rose-gold));
+  border-radius: 2px;
+  transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ── Content area (card + history) ── */
+#content {
+  flex: 1;
+  display: flex;
+  flex-direction: row;
+  min-height: 0;
+  padding: 0.5rem 1rem 1rem;
+  gap: 1rem;
+}
+
+/* ── Left: card column ── */
+#card-column {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  gap: 1rem;
+  perspective: 1000px;
+}
+
+#card-container {
+  width: 100%;
+  max-width: 320px;
+  aspect-ratio: 3 / 4;
+  position: relative;
+  flex-shrink: 1;
+  /* Constrain card height so it doesn't overflow */
+  max-height: min(55vh, 420px);
+}
+
+/* Keep aspect ratio but constrain by height */
+#card-container::before {
+  content: "";
+  display: block;
+}
+
+.card {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(0.4, 0.0, 0.2, 1);
+  cursor: default;
+}
+
+.card.flipped { transform: rotateY(180deg); }
+
+.card-front, .card-back {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem 1.25rem;
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.card-front { text-align: center; }
+
+.card-front-icon { font-size: 2.5rem; margin-bottom: 0.75rem; opacity: 0.7; }
+
+.card-front-title {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(1.1rem, 3vw, 1.35rem);
+  font-weight: 500;
+  font-style: italic;
+  color: var(--gold);
+  opacity: 0.8;
+}
+
+.card-front-sub { font-size: 0.75rem; color: var(--text-dim); margin-top: 0.4rem; }
+
+.card-back {
+  transform: rotateY(180deg);
+  text-align: center;
+  gap: 1rem;
+}
+
+.level-badge {
+  display: inline-block;
+  padding: 0.25rem 0.8rem;
+  border-radius: 50px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.level-badge[data-level="1"] { background: rgba(232, 160, 180, 0.2); color: var(--level-1); border: 1px solid rgba(232, 160, 180, 0.3); }
+.level-badge[data-level="2"] { background: rgba(212, 168, 83, 0.2); color: var(--level-2); border: 1px solid rgba(212, 168, 83, 0.3); }
+.level-badge[data-level="3"] { background: rgba(199, 75, 111, 0.2); color: var(--level-3); border: 1px solid rgba(199, 75, 111, 0.3); }
+.level-badge[data-level="bonus"] { background: rgba(240, 199, 94, 0.2); color: var(--level-bonus); border: 1px solid rgba(240, 199, 94, 0.3); }
+
+#question-text {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(0.95rem, 2.5vw, 1.2rem);
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+/* ── Buttons row ── */
+#buttons {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-shrink: 0;
+}
+
+#draw-btn {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  padding: 0.75rem 2.2rem;
+  border: none;
+  border-radius: 50px;
+  background: linear-gradient(135deg, var(--gold), var(--gold-dim));
+  color: #1a0a1e;
+  cursor: pointer;
+  min-height: 44px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  animation: pulseGlow 2s ease-in-out infinite;
+}
+
+#draw-btn:hover { transform: scale(1.04); }
+#draw-btn:active { transform: scale(0.97); }
+
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 0 12px rgba(212, 168, 83, 0.3), 0 4px 12px rgba(0,0,0,0.2); }
+  50%      { box-shadow: 0 0 24px rgba(212, 168, 83, 0.55), 0 4px 16px rgba(0,0,0,0.25); }
+}
+
+#reset-btn {
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  font-family: 'Inter', sans-serif;
+  font-size: 0.75rem;
+  cursor: pointer;
+  padding: 0.5rem 0.75rem;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  transition: color 0.2s;
+}
+
+#reset-btn:hover { color: var(--text); }
+
+/* ── Right: history panel ── */
+#history-panel {
+  width: 300px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(212, 168, 83, 0.12);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+#history-header {
+  padding: 0.75rem 1rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  flex-shrink: 0;
+}
+
+#history-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.5rem 0;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(212, 168, 83, 0.2) transparent;
+}
+
+#history-list::-webkit-scrollbar { width: 4px; }
+#history-list::-webkit-scrollbar-track { background: transparent; }
+#history-list::-webkit-scrollbar-thumb { background: rgba(212, 168, 83, 0.25); border-radius: 2px; }
+
+#history-empty {
+  padding: 2rem 1rem;
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 0.8rem;
+  font-style: italic;
+}
+
+.history-item {
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  animation: historySlideIn 0.4s ease-out;
+}
+
+.history-item:last-child { border-bottom: none; }
+
+@keyframes historySlideIn {
+  from { opacity: 0; transform: translateX(12px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+.history-item .history-badge {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 50px;
+  font-size: 0.55rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 0.3rem;
+}
+
+.history-badge[data-level="1"] { background: rgba(232, 160, 180, 0.15); color: var(--level-1); }
+.history-badge[data-level="2"] { background: rgba(212, 168, 83, 0.15); color: var(--level-2); }
+.history-badge[data-level="3"] { background: rgba(199, 75, 111, 0.15); color: var(--level-3); }
+.history-badge[data-level="bonus"] { background: rgba(240, 199, 94, 0.15); color: var(--level-bonus); }
+
+.history-item .history-question {
+  font-family: 'Playfair Display', serif;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: rgba(240, 230, 232, 0.75);
+}
+
+.history-item .history-number {
+  font-size: 0.6rem;
+  color: var(--text-dim);
+  float: right;
+  margin-top: 0.15rem;
+}
+
+/* ── Mobile: history as bottom drawer toggle ── */
+#history-toggle {
+  display: none;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-dim);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(212, 168, 83, 0.15);
+  border-radius: 50px;
+  padding: 0.4rem 1rem;
+  cursor: pointer;
+  min-height: 36px;
+  transition: color 0.2s, background 0.2s;
+}
+
+#history-toggle:hover { color: var(--text); background: rgba(255, 255, 255, 0.08); }
+
+/* ── Completion overlay ── */
+#completion-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(26, 10, 30, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  text-align: center;
+  padding: 2rem;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+#completion-screen.visible { display: flex; opacity: 1; }
+
+#completion-screen .emoji-big { font-size: 3rem; margin-bottom: 0.75rem; }
+
+#completion-screen h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(1.4rem, 4vw, 1.8rem);
+  background: linear-gradient(135deg, var(--gold), var(--rose-gold));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 0.5rem;
+}
+
+#completion-screen p {
+  color: var(--text-dim);
+  font-size: 0.9rem;
+  max-width: 300px;
+  line-height: 1.6;
+  margin-bottom: 1.5rem;
+}
+
+#restart-btn {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 0.75rem 2rem;
+  border: 1px solid var(--gold);
+  border-radius: 50px;
+  background: transparent;
+  color: var(--gold);
+  cursor: pointer;
+  min-height: 44px;
+  transition: background 0.2s, color 0.2s;
+}
+
+#restart-btn:hover { background: var(--gold); color: #1a0a1e; }
+
+/* ── Mobile ── */
+@media (max-width: 768px) {
+  #content { flex-direction: column; gap: 0.5rem; }
+
+  #card-column { flex: none; }
+
+  #card-container {
+    max-width: 280px;
+    max-height: min(45vh, 340px);
+  }
+
+  #history-panel {
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    display: none;
+    max-height: 35vh;
+  }
+
+  #history-panel.mobile-open { display: flex; }
+
+  #history-toggle { display: block; }
+}
+
+/* ── Large desktop ── */
+@media (min-width: 1100px) {
+  #history-panel { width: 340px; }
+  #card-container { max-width: 360px; }
+}
+</style>
+</head>
+<body>
+
+<div id="particles-container"></div>
+
+<div id="layout">
+  <header>
+    <h1>Between Us</h1>
+    <div id="progress-text">0 / 30</div>
+    <div id="progress-bar"><div id="progress-fill"></div></div>
+  </header>
+
+  <div id="content">
+    <div id="card-column">
+      <div id="card-container">
+        <div class="card" id="card">
+          <div class="card-front">
+            <div class="card-front-icon">&#10047;</div>
+            <div class="card-front-title">Draw a question</div>
+            <div class="card-front-sub">Tap below to begin</div>
+          </div>
+          <div class="card-back">
+            <span class="level-badge" id="level-badge" data-level="1">Level 1</span>
+            <div id="question-text"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="buttons">
+        <button id="draw-btn">Draw</button>
+        <button id="reset-btn">Start Over</button>
+      </div>
+
+      <button id="history-toggle">History</button>
+    </div>
+
+    <div id="history-panel">
+      <div id="history-header">History</div>
+      <div id="history-list">
+        <div id="history-empty">Questions you draw will appear here</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="completion-screen">
+  <div class="emoji-big">&#10024;</div>
+  <h2>All questions revealed</h2>
+  <p>You've explored every question together. That takes something special.</p>
+  <button id="restart-btn">Start Over</button>
+</div>
+
+<script>
+// ── Questions Data ──
+const QUESTIONS = [
+  { id: 1,  level: 1, label: "Perception",  question: "What was your very first impression of me, and how has it changed?" },
+  { id: 2,  level: 1, label: "Perception",  question: "What's something about me that you noticed before I ever said a word?" },
+  { id: 3,  level: 1, label: "Perception",  question: "When do you think I look most at peace?" },
+  { id: 4,  level: 1, label: "Perception",  question: "What habit of mine do you secretly find endearing?" },
+  { id: 5,  level: 1, label: "Perception",  question: "If you had to describe my energy in one colour, what would it be?" },
+  { id: 6,  level: 1, label: "Perception",  question: "What part of my personality do you wish I saw more clearly?" },
+  { id: 7,  level: 1, label: "Perception",  question: "What song reminds you of us?" },
+  { id: 8,  level: 1, label: "Perception",  question: "What is something I do that always makes you smile without me realizing?" },
+  { id: 9,  level: 1, label: "Perception",  question: "How would you describe me to someone who has never met me?" },
+  { id: 10, level: 2, label: "Connection",  question: "What moment between us felt like a turning point?" },
+  { id: 11, level: 2, label: "Connection",  question: "When do you feel closest to me?" },
+  { id: 12, level: 2, label: "Connection",  question: "What's a small thing I could do more often that would mean a lot to you?" },
+  { id: 13, level: 2, label: "Connection",  question: "Is there something you've been wanting to tell me but haven't found the right moment?" },
+  { id: 14, level: 2, label: "Connection",  question: "What's a memory of us that you replay in your mind?" },
+  { id: 15, level: 2, label: "Connection",  question: "How do you most like to be comforted when you're having a hard day?" },
+  { id: 16, level: 2, label: "Connection",  question: "What's something we've never done together that you'd love to try?" },
+  { id: 17, level: 2, label: "Connection",  question: "When did you last feel truly understood by me?" },
+  { id: 18, level: 2, label: "Connection",  question: "What does trust look like to you in a relationship?" },
+  { id: 19, level: 3, label: "Reflection",  question: "What's something you've learned about yourself through being with me?" },
+  { id: 20, level: 3, label: "Reflection",  question: "What fear do you carry that you rarely talk about?" },
+  { id: 21, level: 3, label: "Reflection",  question: "If we could live anywhere for a year, no obligations, where would you choose?" },
+  { id: 22, level: 3, label: "Reflection",  question: "What does growing old together look like in your mind?" },
+  { id: 23, level: 3, label: "Reflection",  question: "What part of your past shaped the way you love today?" },
+  { id: 24, level: 3, label: "Reflection",  question: "What do you think is the hardest thing about loving someone deeply?" },
+  { id: 25, level: 3, label: "Reflection",  question: "What would you want me to always remember, even on our worst days?" },
+  { id: 26, level: "bonus", label: "Bonus",  question: "I feel most loved when you ___." },
+  { id: 27, level: "bonus", label: "Bonus",  question: "Something I've never apologized for but should is ___." },
+  { id: 28, level: "bonus", label: "Bonus",  question: "The version of us I'm most proud of is ___." },
+  { id: 29, level: "bonus", label: "Bonus",  question: "If I could relive one day with you, it would be ___." },
+  { id: 30, level: "bonus", label: "Bonus",  question: "In ten years, I hope we still ___." }
+];
+
+const STORAGE_KEY = "between-us-seen";
+const ORDER_KEY = "between-us-order";
+const TOTAL = QUESTIONS.length;
+
+// ── State ──
+function loadState() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch { return []; }
+}
+function loadOrder() {
+  try { return JSON.parse(localStorage.getItem(ORDER_KEY)) || []; } catch { return []; }
+}
+function saveState(seenIds, order) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(seenIds));
+  localStorage.setItem(ORDER_KEY, JSON.stringify(order));
+}
+function resetState() {
+  localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(ORDER_KEY);
+}
+
+let seenIds = loadState();
+let drawOrder = loadOrder(); // IDs in the order they were drawn
+let isAnimating = false;
+
+// ── DOM refs ──
+const card = document.getElementById("card");
+const levelBadge = document.getElementById("level-badge");
+const questionText = document.getElementById("question-text");
+const drawBtn = document.getElementById("draw-btn");
+const resetBtn = document.getElementById("reset-btn");
+const restartBtn = document.getElementById("restart-btn");
+const progressText = document.getElementById("progress-text");
+const progressFill = document.getElementById("progress-fill");
+const completionScreen = document.getElementById("completion-screen");
+const particlesContainer = document.getElementById("particles-container");
+const historyList = document.getElementById("history-list");
+const historyEmpty = document.getElementById("history-empty");
+const historyToggle = document.getElementById("history-toggle");
+const historyPanel = document.getElementById("history-panel");
+
+// ── Progress UI ──
+function updateProgress() {
+  progressText.textContent = `${seenIds.length} / ${TOTAL}`;
+  progressFill.style.width = `${(seenIds.length / TOTAL) * 100}%`;
+}
+
+// ── History UI ──
+function renderHistory(animate) {
+  if (drawOrder.length === 0) {
+    historyEmpty.style.display = "block";
+    return;
+  }
+  historyEmpty.style.display = "none";
+
+  // Clear all items
+  historyList.querySelectorAll(".history-item").forEach(el => el.remove());
+
+  // Render in reverse order (most recent first)
+  drawOrder.slice().reverse().forEach((id, idx) => {
+    const q = QUESTIONS.find(x => x.id === id);
+    if (!q) return;
+    const lvl = q.level === "bonus" ? "bonus" : String(q.level);
+    const num = drawOrder.length - idx;
+    const div = document.createElement("div");
+    div.className = "history-item";
+    if (animate && idx === 0) div.style.animation = "historySlideIn 0.4s ease-out";
+    else div.style.animation = "none";
+    div.innerHTML = `
+      <span class="history-number">#${num}</span>
+      <span class="history-badge" data-level="${lvl}">${q.label}</span>
+      <div class="history-question">${q.question}</div>
+    `;
+    historyList.appendChild(div);
+  });
+}
+
+function addHistoryItem(q) {
+  historyEmpty.style.display = "none";
+  const lvl = q.level === "bonus" ? "bonus" : String(q.level);
+  const num = drawOrder.length;
+  const div = document.createElement("div");
+  div.className = "history-item";
+  div.innerHTML = `
+    <span class="history-number">#${num}</span>
+    <span class="history-badge" data-level="${lvl}">${q.label}</span>
+    <div class="history-question">${q.question}</div>
+  `;
+  // Insert at top (most recent first)
+  if (historyList.firstElementChild && historyList.firstElementChild !== historyEmpty) {
+    historyList.insertBefore(div, historyList.firstElementChild.nextSibling === historyEmpty ? null : historyList.children[0]);
+    // Actually insert after the hidden empty div, or at position 0 of items
+    const firstItem = historyList.querySelector(".history-item");
+    if (firstItem) historyList.insertBefore(div, firstItem);
+    else historyList.appendChild(div);
+  } else {
+    historyList.appendChild(div);
+  }
+}
+
+// ── Draw logic ──
+function getUnseen() {
+  return QUESTIONS.filter(q => !seenIds.includes(q.id));
+}
+
+function drawQuestion() {
+  if (isAnimating) return;
+
+  const unseen = getUnseen();
+  if (unseen.length === 0) {
+    showCompletion();
+    return;
+  }
+
+  isAnimating = true;
+  const pick = unseen[Math.floor(Math.random() * unseen.length)];
+
+  function revealCard() {
+    const lvl = pick.level === "bonus" ? "bonus" : String(pick.level);
+    levelBadge.setAttribute("data-level", lvl);
+    levelBadge.textContent = pick.level === "bonus"
+      ? "Bonus \u2022 WNRS"
+      : `Level ${pick.level} \u2022 ${pick.label}`;
+    questionText.textContent = pick.question;
+
+    card.classList.add("flipped");
+
+    seenIds.push(pick.id);
+    drawOrder.push(pick.id);
+    saveState(seenIds, drawOrder);
+    updateProgress();
+    addHistoryItem(pick);
+    emitBurst();
+
+    setTimeout(() => { isAnimating = false; }, 700);
+  }
+
+  if (card.classList.contains("flipped")) {
+    card.classList.remove("flipped");
+    setTimeout(revealCard, 420);
+  } else {
+    revealCard();
+  }
+}
+
+// ── Burst particles ──
+function emitBurst() {
+  const rect = card.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const symbols = ["\u2728", "\u2727", "\u2736", "\u2734", "\u2661", "\u2665", "\u2726", "\u2605"];
+
+  for (let i = 0; i < 7; i++) {
+    const el = document.createElement("span");
+    el.className = "burst";
+    el.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+    const angle = (Math.PI * 2 * i) / 7;
+    const dist = 60 + Math.random() * 60;
+    el.style.left = cx + "px";
+    el.style.top = cy + "px";
+    el.style.setProperty("--bx", `${Math.cos(angle) * dist}px`);
+    el.style.setProperty("--by", `${Math.sin(angle) * dist}px`);
+    el.style.color = ["#d4a853", "#c78b6e", "#e8a0b4", "#f0c75e"][i % 4];
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1300);
+  }
+}
+
+// ── Background particles ──
+function initParticles() {
+  const symbols = ["\u2661", "\u2665", "\u2728", "\u2727", "\u2736"];
+  for (let i = 0; i < 18; i++) {
+    const el = document.createElement("span");
+    el.className = "particle";
+    el.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+    el.style.left = `${Math.random() * 100}%`;
+    el.style.fontSize = `${0.6 + Math.random() * 0.9}rem`;
+    el.style.color = ["rgba(212,168,83,0.35)", "rgba(199,139,110,0.3)", "rgba(232,160,180,0.3)"][i % 3];
+    const dur = 8 + Math.random() * 12;
+    el.style.animationDuration = `${dur}s`;
+    el.style.animationDelay = `${Math.random() * dur}s`;
+    particlesContainer.appendChild(el);
+  }
+}
+
+// ── Completion ──
+function showCompletion() {
+  completionScreen.style.display = "flex";
+  requestAnimationFrame(() => { completionScreen.classList.add("visible"); });
+}
+
+function hideCompletion() {
+  completionScreen.classList.remove("visible");
+  setTimeout(() => { completionScreen.style.display = "none"; }, 500);
+}
+
+// ── Reset ──
+function resetAll() {
+  if (!confirm("Start over? This will reset all progress.")) return;
+  doReset();
+}
+
+function doReset() {
+  resetState();
+  seenIds = [];
+  drawOrder = [];
+  updateProgress();
+  card.classList.remove("flipped");
+  renderHistory(false);
+  historyEmpty.style.display = "block";
+  hideCompletion();
+}
+
+// ── Mobile history toggle ──
+historyToggle.addEventListener("click", () => {
+  historyPanel.classList.toggle("mobile-open");
+  historyToggle.textContent = historyPanel.classList.contains("mobile-open") ? "Hide History" : "History";
+});
+
+// ── Init ──
+drawBtn.addEventListener("click", drawQuestion);
+resetBtn.addEventListener("click", resetAll);
+restartBtn.addEventListener("click", doReset);
+
+updateProgress();
+initParticles();
+renderHistory(false);
+
+if (seenIds.length >= TOTAL) showCompletion();
+</script>
+</body>
+</html>
